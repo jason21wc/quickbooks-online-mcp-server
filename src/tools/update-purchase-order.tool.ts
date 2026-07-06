@@ -1,4 +1,5 @@
 import { updateQuickbooksPurchaseOrder } from "../handlers/update-quickbooks-purchase-order.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -11,12 +12,12 @@ const toolSchema = z.object({
   vendor_ref: z.string().optional().describe("Vendor ID"),
   private_note: z.string().optional().describe("Private note"),
   doc_number: z.string().optional().describe("Document number"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksPurchaseOrder(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error updating purchase order: ${response.error}` }] };
+    return toolError(`Error updating purchase order: ${response.error}`);
   }
   return {
     content: [

@@ -38,6 +38,41 @@ export type QuickbooksSearchCriteriaInput =
   | AdvancedQuickbooksSearchOptions;
 
 /**
+ * Mongo-style comparison operators (used by the 8 date-range search handlers,
+ * e.g. `{ TxnDate: { $gte: '2026-01-01' } }`) mapped to the operator strings
+ * node-quickbooks actually understands. Passing the object through untranslated
+ * produced `TxnDate = '[object Object]'` → QBO ValidationFault 4000 (confirmed
+ * live 2026-07-05).
+ */
+const COMPARISON_OPERATORS: Record<string, string> = {
+  $gt: ">",
+  $gte: ">=",
+  $lt: "<",
+  $lte: "<=",
+  $ne: "!=",
+};
+
+function isOperatorObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const keys = Object.keys(value);
+  return keys.length > 0 && keys.every((k) => k in COMPARISON_OPERATORS);
+}
+
+/** Expand one field into node-quickbooks `{field, value, operator}` entries. */
+function fieldEntries(field: string, value: unknown): Array<Record<string, any>> {
+  if (isOperatorObject(value)) {
+    return Object.entries(value).map(([op, v]) => ({
+      field,
+      value: v,
+      operator: COMPARISON_OPERATORS[op],
+    }));
+  }
+  return [{ field, value }];
+}
+
+/**
  * Convert various input shapes into the criteria shape that `node-quickbooks` expects.
  *
  * If the input is already an object or array that `node-quickbooks` understands, it is returned untouched.
@@ -70,8 +105,14 @@ export function buildQuickbooksSearchCriteria(
   );
 
   if (!isAdvanced) {
-    // simple criteria object – pass through
-    return input as Record<string, any>;
+    // Simple criteria object. If any value is a comparison-operator object
+    // ({$gte: ...}), the whole criteria must switch to array form — that is
+    // the only shape node-quickbooks accepts operators in.
+    const simple = input as Record<string, any>;
+    if (inputKeys.some((k) => isOperatorObject(simple[k]))) {
+      return inputKeys.flatMap((k) => fieldEntries(k, simple[k]));
+    }
+    return simple;
   }
 
   // At this point we treat the input as AdvancedQuickbooksSearchOptions
@@ -83,6 +124,20 @@ export function buildQuickbooksSearchCriteria(
   filterList?.forEach((f) => {
     criteriaArr.push({ field: f.field, value: f.value, operator: f.operator });
   });
+
+  // Preserve any plain field filters that were mixed in with advanced keys.
+  // Previously an object like { CustomerRef: "123", limit: 10 } was routed into
+  // advanced mode by the `limit` key and every non-advanced key (CustomerRef) was
+  // silently dropped — returning the first N rows of ALL records as if filtered.
+  // Carry those field/value pairs through so the filter is actually applied.
+  // `input` is guaranteed non-null here: a null/undefined input has no keys, so
+  // isAdvanced is false and we return before this point.
+  const source = input as Record<string, any>;
+  for (const key of inputKeys) {
+    if (!possibleAdvancedKeys.includes(key as keyof AdvancedQuickbooksSearchOptions)) {
+      criteriaArr.push(...fieldEntries(key, source[key]));
+    }
+  }
 
   // Sorting
   if (options.asc) {

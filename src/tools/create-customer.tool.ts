@@ -1,4 +1,5 @@
 import { createQuickbooksCustomer } from "../handlers/create-quickbooks-customer.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Create a customer in QuickBooks Online.";
 // Define the expected input schema for creating a customer
 const toolSchema = z.object({
   customer: z.any(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await createQuickbooksCustomer(args.params.customer);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error creating customer: ${response.error}` },
-      ],
-    };
+    return toolError(`Error creating customer: ${response.error}`);
   }
 
   return {

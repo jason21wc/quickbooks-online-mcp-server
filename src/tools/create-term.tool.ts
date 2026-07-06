@@ -1,4 +1,5 @@
 import { createQuickbooksTerm } from "../handlers/create-quickbooks-term.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -13,11 +14,11 @@ const toolSchema = z.object({
   day_of_month_due: z.number().optional().describe("Day of month payment is due (for DATE_DRIVEN)"),
   due_next_month_days: z.number().optional().describe("Days before using next month due date"),
   discount_day_of_month: z.number().optional().describe("Day of month for discount cutoff"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await createQuickbooksTerm(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Term created:` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 

@@ -1,4 +1,5 @@
 import { createQuickbooksPurchaseOrder } from "../handlers/create-quickbooks-purchase-order.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -18,12 +19,12 @@ const toolSchema = z.object({
   txn_date: z.string().optional().describe("Transaction date (YYYY-MM-DD)"),
   doc_number: z.string().optional().describe("Document number"),
   private_note: z.string().optional().describe("Private note"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await createQuickbooksPurchaseOrder(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error creating purchase order: ${response.error}` }] };
+    return toolError(`Error creating purchase order: ${response.error}`);
   }
   return {
     content: [

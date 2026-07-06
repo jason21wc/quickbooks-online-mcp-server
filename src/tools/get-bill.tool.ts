@@ -1,4 +1,5 @@
 import { getQuickbooksBill } from "../handlers/get-quickbooks-bill.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -6,20 +7,13 @@ const toolName = "get-bill";
 const toolDescription = "Get a bill by ID from QuickBooks Online.";
 const toolSchema = z.object({
   id: z.string(),
-});
+}).strict();
 
 const toolHandler = async (args: { [x: string]: any }) => {
   const response = await getQuickbooksBill(args.params.id);
 
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error getting bill: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error getting bill: ${response.error}`);
   }
 
   const bill = response.result;

@@ -1,15 +1,16 @@
 import { deleteQuickbooksRefundReceipt } from "../handlers/delete-quickbooks-refund-receipt.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
 const toolName = "delete_refund_receipt";
 const toolDescription = "Delete (void) a refund receipt in QuickBooks Online.";
-const toolSchema = z.object({ idOrEntity: z.any() });
+const toolSchema = z.object({ idOrEntity: z.any() }).strict();
 
 const toolHandler = async (args: any) => {
   const response = await deleteQuickbooksRefundReceipt(args.params.idOrEntity);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error deleting refund receipt: ${response.error}` }] };
+    return toolError(`Error deleting refund receipt: ${response.error}`);
   }
   return {
     content: [

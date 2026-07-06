@@ -1,4 +1,5 @@
 import { createQuickbooksAccount } from "../handlers/create-quickbooks-account.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -10,12 +11,12 @@ const toolSchema = z.object({
   type: z.string().min(1),
   sub_type: z.string().optional(),
   description: z.string().optional(),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await createQuickbooksAccount(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error creating account: ${response.error}` }] };
+    return toolError(`Error creating account: ${response.error}`);
   }
   return {
     content: [

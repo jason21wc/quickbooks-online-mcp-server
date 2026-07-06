@@ -1,4 +1,5 @@
 import { searchQuickbooksAccounts } from "../handlers/search-quickbooks-accounts.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -166,7 +167,7 @@ function normalizeAccountCriteria(criteria: any): any {
 // Schema exposed to function definition – use broad schema to sidestep $ref errors
 const criteriaSchema = z.any();
 
-const toolSchema = z.object({ criteria: criteriaSchema });
+const toolSchema = z.object({ criteria: criteriaSchema }).strict();
 
 // Tool handler with runtime validation & coercion
 const toolHandler = async ({ params }: any) => {
@@ -178,7 +179,7 @@ const toolHandler = async ({ params }: any) => {
   const normalized = normalizeAccountCriteria(criteria);
   const response = await searchQuickbooksAccounts(normalized);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error searching accounts: ${response.error}` }] };
+    return toolError(`Error searching accounts: ${response.error}`);
   }
   const accounts = response.result;
   return {

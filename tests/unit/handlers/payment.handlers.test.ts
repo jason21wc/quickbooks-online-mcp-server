@@ -171,23 +171,70 @@ describe('Payment Handlers', () => {
   });
 
   describe('deleteQuickbooksPayment', () => {
-    it('should void a payment', async () => {
-      const mockVoided = { Id: '123', status: 'Voided' };
-      (mockQuickBooksInstance.deletePayment as jest.Mock).mockImplementation(
-        (_payload: any, cb: any) => cb(null, mockVoided)
+    // Default is VOID (LE2 audit-trail immutability): fetch for a fresh SyncToken,
+    // then voidPayment. hard_delete=true is the explicit permanent-delete escape.
+
+    it('should void by default: fetch the payment then voidPayment', async () => {
+      (mockQuickBooksInstance.getPayment as jest.Mock).mockImplementation(
+        (_id: any, cb: any) => cb(null, { Id: '123', SyncToken: '4' })
+      );
+      (mockQuickBooksInstance.voidPayment as jest.Mock).mockImplementation(
+        (_payload: any, cb: any) => cb(null, { Id: '123', status: 'Voided' })
       );
 
-      const result = await deleteQuickbooksPayment({ id: '123', sync_token: '0' });
+      const result = await deleteQuickbooksPayment('123');
 
       expect(result.isError).toBe(false);
+      expect(mockQuickBooksInstance.deletePayment).not.toHaveBeenCalled();
+      expect(mockQuickBooksInstance.voidPayment).toHaveBeenCalledWith(
+        { Id: '123', SyncToken: '4' },
+        expect.any(Function)
+      );
     });
 
-    it('should handle API errors', async () => {
+    it('should surface a voidPayment error', async () => {
+      (mockQuickBooksInstance.getPayment as jest.Mock).mockImplementation(
+        (_id: any, cb: any) => cb(null, { Id: '123', SyncToken: '4' })
+      );
+      (mockQuickBooksInstance.voidPayment as jest.Mock).mockImplementation(
+        (_payload: any, cb: any) => cb(new Error('Void failed'), null)
+      );
+
+      const result = await deleteQuickbooksPayment({ Id: '123' });
+
+      expect(result.isError).toBe(true);
+      expect(result.error).toContain('Void failed');
+    });
+
+    it('should error if the payment cannot be retrieved for voiding', async () => {
+      (mockQuickBooksInstance.getPayment as jest.Mock).mockImplementation(
+        (_id: any, cb: any) => cb(null, null)
+      );
+
+      const result = await deleteQuickbooksPayment('999');
+
+      expect(result.isError).toBe(true);
+      expect(mockQuickBooksInstance.voidPayment).not.toHaveBeenCalled();
+    });
+
+    it('should hard-delete when hard_delete is requested', async () => {
+      (mockQuickBooksInstance.deletePayment as jest.Mock).mockImplementation(
+        (_payload: any, cb: any) => cb(null, { Id: '123', status: 'Deleted' })
+      );
+
+      const result = await deleteQuickbooksPayment({ Id: '123', SyncToken: '0' }, { hardDelete: true });
+
+      expect(result.isError).toBe(false);
+      expect(mockQuickBooksInstance.deletePayment).toHaveBeenCalled();
+      expect(mockQuickBooksInstance.voidPayment).not.toHaveBeenCalled();
+    });
+
+    it('should surface a hard-delete error', async () => {
       (mockQuickBooksInstance.deletePayment as jest.Mock).mockImplementation(
         (_payload: any, cb: any) => cb(new Error('Delete failed'), null)
       );
 
-      const result = await deleteQuickbooksPayment({ id: '123', sync_token: '0' });
+      const result = await deleteQuickbooksPayment('123', { hardDelete: true });
 
       expect(result.isError).toBe(true);
     });
@@ -195,7 +242,7 @@ describe('Payment Handlers', () => {
     it('should handle authentication errors', async () => {
       (mockQuickbooksClient.authenticate as any).mockRejectedValue(new Error('Auth failed'));
 
-      const result = await deleteQuickbooksPayment({ id: '123', sync_token: '0' });
+      const result = await deleteQuickbooksPayment('123');
 
       expect(result.isError).toBe(true);
       expect(result.error).toContain('Auth failed');

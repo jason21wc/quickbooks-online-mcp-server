@@ -7,3 +7,9 @@ coverage
 .env
 .env.local
 .env.*.local
+
+# Local write audit log — real financial data, never commit (origin is a public repo)
+logs
+
+# Business-specific operational docs — real customer/transaction data, never publish
+docs/private

@@ -1,4 +1,5 @@
 import { searchQuickbooksTaxCodes } from "../handlers/search-quickbooks-tax-codes.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,11 +10,11 @@ const toolSchema = z.object({
   active: z.boolean().optional().describe("Filter by active status"),
   taxable: z.boolean().optional().describe("Filter by taxable status"),
   limit: z.number().optional().describe("Maximum results to return"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await searchQuickbooksTaxCodes(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Found ${response.result.length} tax codes:` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 

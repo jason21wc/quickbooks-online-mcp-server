@@ -1,4 +1,5 @@
 import { searchQuickbooksDeposits } from "../handlers/search-quickbooks-deposits.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -8,11 +9,11 @@ const toolSchema = z.object({
   txn_date_from: z.string().optional().describe("Filter by date from"),
   txn_date_to: z.string().optional().describe("Filter by date to"),
   limit: z.number().optional().describe("Maximum results"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await searchQuickbooksDeposits(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Found ${response.result.length} deposit(s):` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 

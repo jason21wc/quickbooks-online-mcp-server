@@ -1,4 +1,5 @@
 import { searchQuickbooksSalesReceipts } from "../handlers/search-quickbooks-sales-receipts.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -10,12 +11,12 @@ const toolSchema = z.object({
   txn_date_from: z.string().optional().describe("Filter by date from (YYYY-MM-DD)"),
   txn_date_to: z.string().optional().describe("Filter by date to (YYYY-MM-DD)"),
   limit: z.number().optional().describe("Maximum results to return"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await searchQuickbooksSalesReceipts(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error searching sales receipts: ${response.error}` }] };
+    return toolError(`Error searching sales receipts: ${response.error}`);
   }
   return {
     content: [

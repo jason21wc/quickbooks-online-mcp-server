@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import open from 'open';
+import { instrumentQuickbooks } from '../helpers/write-middleware.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -335,7 +336,9 @@ class QuickbooksClient {
     if (!this.quickbooksInstance) {
       throw new Error('Quickbooks not authenticated. Call authenticate() first');
     }
-    return this.quickbooksInstance;
+    // Every consumer goes through the write middleware (dry_run interception,
+    // mutation audit log, omitted-safety-field flagging) — see write-middleware.ts.
+    return instrumentQuickbooks(this.quickbooksInstance);
   }
 }
 

@@ -1,10 +1,11 @@
 import { getQuickbooksCustomer } from "../handlers/get-quickbooks-customer.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
 const toolName = "get_customer";
 const toolDescription = "Get a customer by Id from QuickBooks Online.";
-const toolSchema = z.object({ id: z.string() });
+const toolSchema = z.object({ id: z.string() }).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -13,11 +14,7 @@ const toolHandler = async (args: { [key: string]: ToolParams }) => {
   const response = await getQuickbooksCustomer(params.id);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error getting customer: ${response.error}` },
-      ],
-    };
+    return toolError(`Error getting customer: ${response.error}`);
   }
 
   return {

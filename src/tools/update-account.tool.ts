@@ -1,4 +1,5 @@
 import { updateQuickbooksAccount } from "../handlers/update-quickbooks-account.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -8,12 +9,12 @@ const toolDescription = "Update an existing chart‑of‑accounts entry in Quick
 const toolSchema = z.object({
   account_id: z.string().min(1),
   patch: z.record(z.any()),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksAccount(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error updating account: ${response.error}` }] };
+    return toolError(`Error updating account: ${response.error}`);
   }
   return {
     content: [

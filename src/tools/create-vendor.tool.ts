@@ -1,4 +1,5 @@
 import { createQuickbooksVendor } from "../handlers/create-quickbooks-vendor.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -24,20 +25,13 @@ const toolSchema = z.object({
       PostalCode: z.string().optional(),
     }).optional(),
   }),
-});
+}).strict();
 
 const toolHandler = async (args: { [x: string]: any }) => {
   const response = await createQuickbooksVendor(args.params.vendor);
 
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error creating vendor: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error creating vendor: ${response.error}`);
   }
 
   const vendor = response.result;

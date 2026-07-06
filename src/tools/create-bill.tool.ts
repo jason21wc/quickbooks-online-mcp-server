@@ -1,4 +1,5 @@
 import { createQuickbooksBill } from "../handlers/create-quickbooks-bill.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -45,19 +46,12 @@ const toolSchema = z.object({
     Balance: z.number().optional(),
     TotalAmt: z.number().optional(),
   }).passthrough(),
-});
+}).strict();
 
 const toolHandler = async (args: { [x: string]: any }) => {
   const response = await createQuickbooksBill(args.params.bill);
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error creating bill: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error creating bill: ${response.error}`);
   }
   const bill = response.result;
   return {

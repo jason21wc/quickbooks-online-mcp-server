@@ -1,4 +1,5 @@
 import { searchQuickbooksVendors } from "../handlers/search-quickbooks-vendors.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -66,7 +67,7 @@ const toolSchema = z.object({
   desc: z.string().optional(),
   fetchAll: z.boolean().optional(),
   count: z.boolean().optional(),
-});
+}).strict();
 
 export const SearchVendorsTool: ToolDefinition<typeof toolSchema> = {
   name: toolName,
@@ -93,10 +94,8 @@ export const SearchVendorsTool: ToolDefinition<typeof toolSchema> = {
 
     const response = await searchQuickbooksVendors(criteriaToSend);
     if (response.isError) {
-      return {
-        content: [{ type: "text" as const, text: `Error searching vendors: ${response.error}` }],
-      };
-    }
+    return toolError(`Error searching vendors: ${response.error}`);
+  }
     return {
       content: [
         { type: "text" as const, text: Array.isArray(response.result) ? `Found ${response.result.length} vendors:` : `Count: ${response.result}` },

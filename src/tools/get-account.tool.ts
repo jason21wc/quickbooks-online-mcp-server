@@ -1,4 +1,5 @@
 import { getQuickbooksAccount } from "../handlers/get-quickbooks-account.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -6,13 +7,13 @@ const toolName = "get_account";
 const toolDescription = "Get a single account by ID from QuickBooks Online.";
 const toolSchema = z.object({
   id: z.string().min(1).describe("The QuickBooks Account ID"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await getQuickbooksAccount(params.id);
 
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error getting account: ${response.error}` }] };
+    return toolError(`Error getting account: ${response.error}`);
   }
 
   return {

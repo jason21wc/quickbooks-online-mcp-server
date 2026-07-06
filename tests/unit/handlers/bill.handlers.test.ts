@@ -35,6 +35,38 @@ describe('Bill Handlers', () => {
       expect(result.result).toEqual(mockBill);
     });
 
+    it('should pass through a line that is already nested (AccountBasedExpenseLineDetail)', async () => {
+      let sent: any;
+      mockQuickBooksInstance.createBill.mockImplementation((payload: any, cb: any) => {
+        sent = payload;
+        cb(null, { Id: '2' });
+      });
+
+      const nestedLine = {
+        Amount: 500,
+        AccountBasedExpenseLineDetail: { AccountRef: { value: '7' } },
+      };
+      const result = await createQuickbooksBill({ Line: [nestedLine], VendorRef: { value: '56' } });
+
+      expect(result.isError).toBe(false);
+      // Already-structured line must be returned unchanged, not re-wrapped.
+      expect(sent.Line[0]).toEqual(nestedLine);
+    });
+
+    it('should pass through a line with neither AccountRef nor a detail struct', async () => {
+      let sent: any;
+      mockQuickBooksInstance.createBill.mockImplementation((payload: any, cb: any) => {
+        sent = payload;
+        cb(null, { Id: '3' });
+      });
+
+      const bareLine = { Amount: 100, Description: 'Misc' };
+      const result = await createQuickbooksBill({ Line: [bareLine], VendorRef: { value: '56' } });
+
+      expect(result.isError).toBe(false);
+      expect(sent.Line[0]).toEqual(bareLine);
+    });
+
     it('should handle API errors', async () => {
       mockQuickBooksInstance.createBill.mockImplementation((_payload: any, cb: any) =>
         cb(new Error('SAXParseException: Premature end of file'), null)

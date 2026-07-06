@@ -1,4 +1,5 @@
 import { getQuickbooksAgedReceivables } from "../handlers/get-quickbooks-aged-receivables.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -10,11 +11,11 @@ const toolSchema = z.object({
   aging_method: z.enum(["Current", "Report_Date"]).optional().describe("Aging method"),
   days_per_aging_period: z.number().optional().describe("Days per aging period (default 30)"),
   num_periods: z.number().optional().describe("Number of aging periods (default 4)"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await getQuickbooksAgedReceivables(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Aged Receivables Report:` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 

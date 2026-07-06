@@ -1,4 +1,5 @@
 import { updateQuickbooksPayment } from "../handlers/update-quickbooks-payment.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -12,12 +13,12 @@ const toolSchema = z.object({
   total_amt: z.number().optional().describe("Total payment amount"),
   payment_method_ref: z.string().optional().describe("Payment method ID"),
   private_note: z.string().optional().describe("Private note"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksPayment(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error updating payment: ${response.error}` }] };
+    return toolError(`Error updating payment: ${response.error}`);
   }
   return {
     content: [

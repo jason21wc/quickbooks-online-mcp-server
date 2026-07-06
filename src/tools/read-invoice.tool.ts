@@ -1,4 +1,5 @@
 import { readQuickbooksInvoice } from "../handlers/read-quickbooks-invoice.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -7,21 +8,14 @@ const toolDescription = "Read a single invoice from QuickBooks Online by its ID.
 
 const toolSchema = z.object({
   invoice_id: z.string().min(1, { message: "Invoice ID is required" }),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const { invoice_id } = params;
   const response = await readQuickbooksInvoice(invoice_id);
 
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error reading invoice ${invoice_id}: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error reading invoice ${invoice_id}: ${response.error}`);
   }
 
   return {

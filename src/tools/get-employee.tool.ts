@@ -1,4 +1,5 @@
 import { getQuickbooksEmployee } from "../handlers/get-quickbooks-employee.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Get an employee by Id from QuickBooks Online.";
 // Define the expected input schema for getting an employee
 const toolSchema = z.object({
   id: z.string(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await getQuickbooksEmployee(args.params.id);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error getting employee: ${response.error}` },
-      ],
-    };
+    return toolError(`Error getting employee: ${response.error}`);
   }
 
   return {

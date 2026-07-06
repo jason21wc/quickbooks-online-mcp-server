@@ -1,4 +1,5 @@
 import { getQuickbooksPurchase } from "../handlers/get-quickbooks-purchase.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Get a purchase by Id from QuickBooks Online.";
 // Define the expected input schema for getting a purchase
 const toolSchema = z.object({
   id: z.string(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await getQuickbooksPurchase(args.params.id);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error getting purchase: ${response.error}` },
-      ],
-    };
+    return toolError(`Error getting purchase: ${response.error}`);
   }
 
   return {

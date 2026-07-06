@@ -1,15 +1,16 @@
 import { getQuickbooksPurchaseOrder } from "../handlers/get-quickbooks-purchase-order.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
 const toolName = "get_purchase_order";
 const toolDescription = "Get a single purchase order by ID from QuickBooks Online.";
-const toolSchema = z.object({ id: z.string().min(1).describe("Purchase Order ID") });
+const toolSchema = z.object({ id: z.string().min(1).describe("Purchase Order ID") }).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await getQuickbooksPurchaseOrder(params.id);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error getting purchase order: ${response.error}` }] };
+    return toolError(`Error getting purchase order: ${response.error}`);
   }
   return {
     content: [

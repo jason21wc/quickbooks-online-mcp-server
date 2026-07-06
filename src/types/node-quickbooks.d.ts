@@ -17,7 +17,10 @@ declare module 'node-quickbooks' {
     createCustomer(customerData: object, callback: (err: any, customer: any) => void): void;
     getCustomer(id: string, callback: (err: any, customer: any) => void): void;
     updateCustomer(customerData: object, callback: (err: any, customer: any) => void): void;
-    deleteCustomer(idOrEntity: any, callback: (err: any, response: any) => void): void;
+    // NOTE: node-quickbooks exposes no deleteCustomer/deleteVendor at runtime
+    // (QBO cannot hard-delete name-list entities). Handlers deactivate via
+    // updateCustomer/updateVendor with Active:false and access any such method
+    // through an `as any` cast, so no fabricated declaration is provided here.
 
     // Estimate CRUD
     findEstimates(options: object, callback: (err: any, estimates: any) => void): void;
@@ -55,7 +58,6 @@ declare module 'node-quickbooks' {
     }, callback: (err: any, vendors: any) => void): void;
     createVendor(vendor: object, callback: (err: any, vendor: any) => void): void;
     updateVendor(vendor: object, callback: (err: any, vendor: any) => void): void;
-    deleteVendor(vendor: object, callback: (err: any, vendor: any) => void): void;
     getVendor(id: string, callback: (err: any, vendor: any) => void): void;
 
     // Employee CRUD

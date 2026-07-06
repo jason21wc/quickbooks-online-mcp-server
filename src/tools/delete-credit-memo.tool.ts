@@ -1,15 +1,16 @@
 import { deleteQuickbooksCreditMemo } from "../handlers/delete-quickbooks-credit-memo.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
 const toolName = "delete_credit_memo";
 const toolDescription = "Delete (void) a credit memo in QuickBooks Online.";
-const toolSchema = z.object({ idOrEntity: z.any() });
+const toolSchema = z.object({ idOrEntity: z.any() }).strict();
 
 const toolHandler = async (args: any) => {
   const response = await deleteQuickbooksCreditMemo(args.params.idOrEntity);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error deleting credit memo: ${response.error}` }] };
+    return toolError(`Error deleting credit memo: ${response.error}`);
   }
   return {
     content: [

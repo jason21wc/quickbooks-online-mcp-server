@@ -1,4 +1,5 @@
 import { searchQuickbooksJournalEntries } from "../handlers/search-quickbooks-journal-entries.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -15,7 +16,7 @@ const toolSchema = z.object({
   offset: z.number().optional(),
   count: z.boolean().optional(),
   fetchAll: z.boolean().optional(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -24,11 +25,7 @@ const toolHandler = async (args: any) => {
   const response = await searchQuickbooksJournalEntries(args.params);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error searching journal entries: ${response.error}` },
-      ],
-    };
+    return toolError(`Error searching journal entries: ${response.error}`);
   }
 
   return {

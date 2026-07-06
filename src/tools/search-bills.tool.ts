@@ -1,4 +1,5 @@
 import { searchQuickbooksBills } from "../handlers/search-quickbooks-bills.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -59,7 +60,7 @@ const toolSchema = z.object({
   desc: z.string().optional(),
   fetchAll: z.boolean().optional(),
   count: z.boolean().optional(),
-});
+}).strict();
 
 export const SearchBillsTool: ToolDefinition<typeof toolSchema> = {
   name: toolName,
@@ -86,10 +87,8 @@ export const SearchBillsTool: ToolDefinition<typeof toolSchema> = {
 
     const response = await searchQuickbooksBills(criteriaToSend);
     if (response.isError) {
-      return {
-        content: [{ type: "text" as const, text: `Error searching bills: ${response.error}` }],
-      };
-    }
+    return toolError(`Error searching bills: ${response.error}`);
+  }
     return {
       content: [
         { type: "text" as const, text: Array.isArray(response.result) ? `Found ${response.result.length} bills:` : `Count: ${response.result}` },

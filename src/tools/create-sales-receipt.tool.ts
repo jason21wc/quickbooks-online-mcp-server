@@ -1,4 +1,5 @@
 import { createQuickbooksSalesReceipt } from "../handlers/create-quickbooks-sales-receipt.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -20,12 +21,12 @@ const toolSchema = z.object({
   txn_date: z.string().optional().describe("Transaction date (YYYY-MM-DD)"),
   doc_number: z.string().optional().describe("Document number"),
   private_note: z.string().optional().describe("Private note"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await createQuickbooksSalesReceipt(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error creating sales receipt: ${response.error}` }] };
+    return toolError(`Error creating sales receipt: ${response.error}`);
   }
   return {
     content: [

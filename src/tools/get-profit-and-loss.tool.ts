@@ -1,4 +1,5 @@
 import { getQuickbooksProfitAndLoss } from "../handlers/get-quickbooks-profit-and-loss.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -14,11 +15,11 @@ const toolSchema = z.object({
   item: z.string().optional().describe("Filter by item ID"),
   department: z.string().optional().describe("Filter by department ID"),
   class: z.string().optional().describe("Filter by class ID"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await getQuickbooksProfitAndLoss(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Profit and Loss Report:` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 

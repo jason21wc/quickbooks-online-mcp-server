@@ -1,4 +1,5 @@
 import { updateQuickbooksJournalEntry } from "../handlers/update-quickbooks-journal-entry.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Update a journal entry in QuickBooks Online.";
 // Define the expected input schema for updating a journal entry
 const toolSchema = z.object({
   journalEntry: z.any(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await updateQuickbooksJournalEntry(args.params.journalEntry);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error updating journal entry: ${response.error}` },
-      ],
-    };
+    return toolError(`Error updating journal entry: ${response.error}`);
   }
 
   return {

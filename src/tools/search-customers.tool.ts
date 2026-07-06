@@ -1,4 +1,5 @@
 import { searchQuickbooksCustomers } from "../handlers/search-quickbooks-customers.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -51,7 +52,7 @@ const toolSchema = z.object({
   desc: z.string().optional(),
   fetchAll: z.boolean().optional(),
   count: z.boolean().optional(),
-});
+}).strict();
 
 const toolHandler = async (args: any) => {
   const { criteria = [], ...options } = (args.params ?? {}) as z.infer<typeof toolSchema>;
@@ -76,9 +77,7 @@ const toolHandler = async (args: any) => {
 
   const response = await searchQuickbooksCustomers(criteriaToSend);
   if (response.isError) {
-    return {
-      content: [{ type: "text" as const, text: `Error searching customers: ${response.error}` }],
-    };
+    return toolError(`Error searching customers: ${response.error}`);
   }
   return {
     content: [

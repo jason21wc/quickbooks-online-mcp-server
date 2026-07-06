@@ -1,4 +1,5 @@
 import { updateQuickbooksSalesReceipt } from "../handlers/update-quickbooks-sales-receipt.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -11,12 +12,12 @@ const toolSchema = z.object({
   customer_ref: z.string().optional().describe("Customer ID"),
   private_note: z.string().optional().describe("Private note"),
   doc_number: z.string().optional().describe("Document number"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksSalesReceipt(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error updating sales receipt: ${response.error}` }] };
+    return toolError(`Error updating sales receipt: ${response.error}`);
   }
   return {
     content: [

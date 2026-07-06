@@ -1,4 +1,5 @@
 import { createQuickbooksItem } from "../handlers/create-quickbooks-item.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -12,12 +13,12 @@ const toolSchema = z.object({
   expense_account_ref: z.string().optional(),
   unit_price: z.number().optional(),
   description: z.string().optional(),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await createQuickbooksItem(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error creating item: ${response.error}` }] };
+    return toolError(`Error creating item: ${response.error}`);
   }
   return {
     content: [

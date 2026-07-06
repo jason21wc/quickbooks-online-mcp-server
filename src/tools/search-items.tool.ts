@@ -1,4 +1,5 @@
 import { searchQuickbooksItems } from "../handlers/search-quickbooks-items.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -87,7 +88,7 @@ const RUNTIME_CRITERIA_SCHEMA = z.union([
 ]);
 
 // Exposed schema for OpenAI/JSON – use broad schema to avoid deep $ref issues
-const toolSchema = z.object({ criteria: z.any() });
+const toolSchema = z.object({ criteria: z.any() }).strict();
 
 const toolHandler = async ({ params }: any) => {
   const { criteria } = params;
@@ -105,7 +106,7 @@ const toolHandler = async ({ params }: any) => {
   const response = await searchQuickbooksItems(criteria);
 
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error searching items: ${response.error}` }] };
+    return toolError(`Error searching items: ${response.error}`);
   }
   const items = response.result;
   return {

@@ -1,4 +1,5 @@
 import { deleteQuickbooksBillPayment } from "../handlers/delete-quickbooks-bill-payment.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Delete (make inactive) a bill payment in QuickBooks Onl
 // Define the expected input schema for deleting a bill payment
 const toolSchema = z.object({
   idOrEntity: z.any(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await deleteQuickbooksBillPayment(args.params.idOrEntity);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error deleting bill payment: ${response.error}` },
-      ],
-    };
+    return toolError(`Error deleting bill payment: ${response.error}`);
   }
 
   return {

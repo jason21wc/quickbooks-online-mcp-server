@@ -1,4 +1,5 @@
 import { updateQuickbooksPurchase } from "../handlers/update-quickbooks-purchase.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Update a purchase in QuickBooks Online.";
 // Define the expected input schema for updating a purchase
 const toolSchema = z.object({
   purchase: z.any(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await updateQuickbooksPurchase(args.params.purchase);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error updating purchase: ${response.error}` },
-      ],
-    };
+    return toolError(`Error updating purchase: ${response.error}`);
   }
 
   return {

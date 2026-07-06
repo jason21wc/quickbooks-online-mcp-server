@@ -147,6 +147,19 @@ describe('TimeActivity Handlers', () => {
       expect(result.isError).toBe(false);
     });
 
+    it('should map item_ref to a nested ItemRef in the payload', async () => {
+      let sentPayload: any;
+      mockQuickBooksInstance.updateTimeActivity.mockImplementation((payload: any, cb: any) => {
+        sentPayload = payload;
+        cb(null, { Id: '123' });
+      });
+
+      const result = await updateQuickbooksTimeActivity({ id: '123', sync_token: '0', item_ref: 'item-9' });
+
+      expect(result.isError).toBe(false);
+      expect(sentPayload.ItemRef).toEqual({ value: 'item-9' });
+    });
+
     it('should handle API errors', async () => {
       mockQuickBooksInstance.updateTimeActivity.mockImplementation((payload: any, cb: any) =>
         cb(new Error('Update failed'), null)

@@ -1,4 +1,5 @@
 import { updateQuickbooksVendor } from "../handlers/update-quickbooks-vendor.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -26,20 +27,13 @@ const toolSchema = z.object({
       PostalCode: z.string().optional(),
     }).optional(),
   }),
-});
+}).strict();
 
 const toolHandler = async (args: { [x: string]: any }) => {
   const response = await updateQuickbooksVendor(args.params.vendor);
 
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error updating vendor: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error updating vendor: ${response.error}`);
   }
 
   const vendor = response.result;

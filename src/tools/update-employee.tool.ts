@@ -1,4 +1,5 @@
 import { updateQuickbooksEmployee } from "../handlers/update-quickbooks-employee.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,7 +10,7 @@ const toolDescription = "Update an employee in QuickBooks Online.";
 // Define the expected input schema for updating an employee
 const toolSchema = z.object({
   employee: z.any(),
-});
+}).strict();
 
 type ToolParams = z.infer<typeof toolSchema>;
 
@@ -18,11 +19,7 @@ const toolHandler = async (args: any) => {
   const response = await updateQuickbooksEmployee(args.params.employee);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error updating employee: ${response.error}` },
-      ],
-    };
+    return toolError(`Error updating employee: ${response.error}`);
   }
 
   return {

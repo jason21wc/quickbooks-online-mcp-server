@@ -1,4 +1,4 @@
-import { jest, describe, it, expect, beforeEach } from '@jest/globals';
+import { jest, describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { mockQuickbooksClient, mockQuickBooksInstance, resetAllMocks } from '../../mocks/quickbooks.mock';
 
 // ESM-compatible module mocking
@@ -115,24 +115,96 @@ describe('Vendor Handlers', () => {
   });
 
   describe('deleteQuickbooksVendor', () => {
-    it('should delete a vendor', async () => {
-      const mockDeleted = { Id: '56', status: 'Deleted' };
-      mockQuickBooksInstance.deleteVendor.mockImplementation((_payload: any, cb: any) => cb(null, mockDeleted));
+    // QBO cannot hard-delete a vendor and node-quickbooks exposes no deleteVendor
+    // at runtime, so the handler deactivates via updateVendor({ Active: false }).
+    // These tests exercise that real path, not a mock-only deleteVendor.
+
+    // afterEach guarantees the mock's shape is restored even if an assertion
+    // throws mid-test, so later tests that rely on deleteVendor still see it.
+    const originalDeleteVendor = (mockQuickBooksInstance as any).deleteVendor;
+    afterEach(() => {
+      (mockQuickBooksInstance as any).deleteVendor = originalDeleteVendor;
+    });
+
+    it('should deactivate a vendor when a full entity is supplied', async () => {
+      delete (mockQuickBooksInstance as any).deleteVendor; // mirror runtime: no deleteVendor
+      const updated = { Id: '56', Active: false };
+      mockQuickBooksInstance.updateVendor.mockImplementation((_payload: any, cb: any) => cb(null, updated));
 
       const result = await deleteQuickbooksVendor({ Id: '56', SyncToken: '0' });
 
       expect(result.isError).toBe(false);
-      expect(result.result).toEqual(mockDeleted);
+      expect(result.result).toEqual(updated);
+      expect(mockQuickBooksInstance.updateVendor).toHaveBeenCalledWith(
+        expect.objectContaining({ Id: '56', Active: false }),
+        expect.any(Function)
+      );
     });
 
-    it('should handle API errors', async () => {
-      mockQuickBooksInstance.deleteVendor.mockImplementation((_payload: any, cb: any) =>
-        cb(new Error('Delete failed'), null)
+    it('should fetch the vendor by id then deactivate when only an id is supplied', async () => {
+      delete (mockQuickBooksInstance as any).deleteVendor;
+      mockQuickBooksInstance.getVendor.mockImplementation((_id: any, cb: any) =>
+        cb(null, { Id: '56', SyncToken: '3' })
+      );
+      mockQuickBooksInstance.updateVendor.mockImplementation((_payload: any, cb: any) =>
+        cb(null, { Id: '56', Active: false })
+      );
+
+      const result = await deleteQuickbooksVendor('56');
+
+      expect(result.isError).toBe(false);
+      expect(mockQuickBooksInstance.getVendor).toHaveBeenCalled();
+      expect(mockQuickBooksInstance.updateVendor).toHaveBeenCalledWith(
+        expect.objectContaining({ Id: '56', SyncToken: '3', Active: false }),
+        expect.any(Function)
+      );
+    });
+
+    it('should error when the vendor cannot be retrieved for deactivation', async () => {
+      delete (mockQuickBooksInstance as any).deleteVendor;
+      mockQuickBooksInstance.getVendor.mockImplementation((_id: any, cb: any) => cb(null, null));
+
+      const result = await deleteQuickbooksVendor('56');
+
+      expect(result.isError).toBe(true);
+    });
+
+    it('should surface an updateVendor error during deactivation', async () => {
+      delete (mockQuickBooksInstance as any).deleteVendor;
+      mockQuickBooksInstance.updateVendor.mockImplementation((_payload: any, cb: any) =>
+        cb(new Error('Deactivation failed'), null)
       );
 
       const result = await deleteQuickbooksVendor({ Id: '56', SyncToken: '0' });
 
       expect(result.isError).toBe(true);
+      expect(result.error).toContain('Deactivation failed');
+    });
+
+    it('should use deleteVendor directly if a build provides it, falling back on error', async () => {
+      // Covers the hasDelete=true success path and the error→fallback path.
+      mockQuickBooksInstance.deleteVendor.mockImplementation((_payload: any, cb: any) =>
+        cb(new Error('Delete failed'), null)
+      );
+      mockQuickBooksInstance.updateVendor.mockImplementation((_payload: any, cb: any) =>
+        cb(null, { Id: '56', Active: false })
+      );
+
+      const result = await deleteQuickbooksVendor({ Id: '56', SyncToken: '0' });
+
+      // deleteVendor failed, so it fell back to deactivation and succeeded.
+      expect(result.isError).toBe(false);
+      expect(mockQuickBooksInstance.updateVendor).toHaveBeenCalled();
+    });
+
+    it('should return the deleteVendor result directly when that build succeeds', async () => {
+      const deleted = { Id: '56', status: 'Deleted' };
+      mockQuickBooksInstance.deleteVendor.mockImplementation((_payload: any, cb: any) => cb(null, deleted));
+
+      const result = await deleteQuickbooksVendor({ Id: '56', SyncToken: '0' });
+
+      expect(result.isError).toBe(false);
+      expect(result.result).toEqual(deleted);
     });
 
     it('should handle authentication errors', async () => {

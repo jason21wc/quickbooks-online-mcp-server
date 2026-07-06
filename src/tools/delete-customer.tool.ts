@@ -1,16 +1,17 @@
 import { deleteQuickbooksCustomer } from "../handlers/delete-quickbooks-customer.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
 const toolName = "delete_customer";
 const toolDescription = "Delete (make inactive) a customer in QuickBooks Online.";
-const toolSchema = z.object({ idOrEntity: z.any() });
+const toolSchema = z.object({ idOrEntity: z.any() }).strict();
 
 const toolHandler = async (args: any) => {
   const response = await deleteQuickbooksCustomer(args.params.idOrEntity);
 
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error deleting customer: ${response.error}` }] };
+    return toolError(`Error deleting customer: ${response.error}`);
   }
 
   return {

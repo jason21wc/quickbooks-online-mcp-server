@@ -63,6 +63,30 @@ describe('buildQuickbooksSearchCriteria – Fixes #13', () => {
     expect(result).toContainEqual({ field: 'fetchAll', value: true });
   });
 
+  it('should NOT drop plain field filters mixed with pagination keys', () => {
+    // Regression: { CustomerRef: "123", limit: 10 } previously routed into advanced
+    // mode by `limit` and silently dropped CustomerRef, returning all customers'
+    // records as if filtered to customer 123.
+    const input = { CustomerRef: '123', limit: 10 };
+    const result = buildQuickbooksSearchCriteria(input) as Array<Record<string, any>>;
+
+    expect(Array.isArray(result)).toBe(true);
+    expect(result).toContainEqual({ field: 'CustomerRef', value: '123' });
+    expect(result).toContainEqual({ field: 'limit', value: 10 });
+  });
+
+  it('should keep extra field filters alongside a filters array', () => {
+    // { filters: [...], SomeField: 'x' } must not drop SomeField.
+    const input = {
+      filters: [{ field: 'TxnDate', value: '2026-01-01', operator: '>=' }],
+      DocNumber: '1001',
+    };
+    const result = buildQuickbooksSearchCriteria(input) as Array<Record<string, any>>;
+
+    expect(result).toContainEqual({ field: 'TxnDate', value: '2026-01-01', operator: '>=' });
+    expect(result).toContainEqual({ field: 'DocNumber', value: '1001' });
+  });
+
   it('should return empty object when advanced options are all empty', () => {
     const input = { filters: [] };
     const result = buildQuickbooksSearchCriteria(input);

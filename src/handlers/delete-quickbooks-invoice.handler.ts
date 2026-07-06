@@ -3,67 +3,33 @@ import { ToolResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
 
 /**
- * Delete (void) an invoice in QuickBooks Online
- * Note: QuickBooks doesn't truly delete invoices - it voids them
+ * "Delete" an invoice in QuickBooks Online.
+ *
+ * Per governance LE2 (audit-trail immutability), the default is to **void**, not
+ * hard-delete: QBO retains the invoice, zeroes it, and marks it Voided, so the
+ * transaction history stays reconstructable. A true permanent delete destroys that
+ * trail and is only performed when explicitly requested via options.hardDelete.
  */
-export async function deleteQuickbooksInvoice(idOrEntity: any): Promise<ToolResponse<any>> {
+export async function deleteQuickbooksInvoice(
+  idOrEntity: any,
+  options?: { hardDelete?: boolean }
+): Promise<ToolResponse<any>> {
   try {
     await quickbooksClient.authenticate();
     const quickbooks = quickbooksClient.getQuickbooks();
 
     return new Promise((resolve) => {
-      // Try deleteInvoice first if available
-      const hasDelete = typeof (quickbooks as any).deleteInvoice === "function";
+      const done = (err: any, result: any) =>
+        err
+          ? resolve({ result: null, isError: true, error: formatError(err) })
+          : resolve({ result, isError: false, error: null });
 
-      if (hasDelete) {
-        (quickbooks as any).deleteInvoice(idOrEntity, (err: any, response: any) => {
-          if (err) {
-            // If delete fails, try voiding the invoice
-            voidInvoice(err);
-          } else {
-            resolve({ result: response, isError: false, error: null });
-          }
-        });
+      if (options?.hardDelete) {
+        // Permanent delete — destroys the audit trail. Only on explicit request.
+        (quickbooks as any).deleteInvoice(idOrEntity, done);
       } else {
-        voidInvoice();
-      }
-
-      function voidInvoice(originalError?: any) {
-        // Helper to fetch entity when only ID supplied
-        const getEntity = (cb: (invoice: any) => void) => {
-          if (typeof idOrEntity === "object" && idOrEntity?.Id) {
-            cb(idOrEntity);
-          } else {
-            (quickbooks as any).getInvoice(idOrEntity, (e: any, inv: any) => cb(inv));
-          }
-        };
-
-        getEntity((invoiceEntity) => {
-          if (!invoiceEntity || !invoiceEntity.Id) {
-            resolve({
-              result: null,
-              isError: true,
-              error: formatError(originalError || "Unable to retrieve invoice for void operation"),
-            });
-            return;
-          }
-
-          // Void the invoice by setting PrivateNote and using sparse update
-          const voidedEntity = {
-            Id: invoiceEntity.Id,
-            SyncToken: invoiceEntity.SyncToken,
-            sparse: true,
-            PrivateNote: "Voided via API",
-          };
-
-          (quickbooks as any).voidInvoice(voidedEntity, (err: any, resp: any) => {
-            if (err) {
-              resolve({ result: null, isError: true, error: formatError(err) });
-            } else {
-              resolve({ result: resp, isError: false, error: null });
-            }
-          });
-        });
+        // Void preserves the audit trail (node-quickbooks voidInvoice → QBO void op).
+        (quickbooks as any).voidInvoice(idOrEntity, done);
       }
     });
   } catch (error) {

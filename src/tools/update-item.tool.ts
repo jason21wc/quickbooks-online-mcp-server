@@ -1,4 +1,5 @@
 import { updateQuickbooksItem } from "../handlers/update-quickbooks-item.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -8,12 +9,12 @@ const toolDescription = "Update an existing item in Quickbooks by ID (sparse upd
 const toolSchema = z.object({
   item_id: z.string().min(1),
   patch: z.record(z.any()),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksItem(params);
   if (response.isError) {
-    return { content: [{ type: "text" as const, text: `Error updating item: ${response.error}` }] };
+    return toolError(`Error updating item: ${response.error}`);
   }
   return {
     content: [

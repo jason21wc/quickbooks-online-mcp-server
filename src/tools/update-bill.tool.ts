@@ -1,4 +1,5 @@
 import { updateQuickbooksBill } from "../handlers/update-quickbooks-bill.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -28,20 +29,13 @@ const toolSchema = z.object({
     Balance: z.number(),
     TotalAmt: z.number(),
   }),
-});
+}).strict();
 
 const toolHandler = async (args: { [x: string]: any }) => {
   const response = await updateQuickbooksBill(args.params.bill);
 
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error updating bill: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error updating bill: ${response.error}`);
   }
 
   const bill = response.result;

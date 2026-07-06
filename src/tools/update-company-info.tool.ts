@@ -1,4 +1,5 @@
 import { updateQuickbooksCompanyInfo } from "../handlers/update-quickbooks-company-info.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -19,11 +20,11 @@ const toolSchema = z.object({
   primary_phone: z.string().optional().describe("Primary phone number"),
   email: z.string().optional().describe("Email address"),
   web_addr: z.string().optional().describe("Website URL"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksCompanyInfo(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Company info updated:` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 

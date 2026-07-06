@@ -1,4 +1,5 @@
 import { deleteQuickbooksVendor } from "../handlers/delete-quickbooks-vendor.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -9,20 +10,13 @@ const toolSchema = z.object({
     Id: z.string(),
     SyncToken: z.string(),
   }),
-});
+}).strict();
 
 const toolHandler = async (args: { [x: string]: any }) => {
   const response = await deleteQuickbooksVendor(args.params.vendor);
 
   if (response.isError) {
-    return {
-      content: [
-        {
-          type: "text" as const,
-          text: `Error deleting vendor: ${response.error}`,
-        },
-      ],
-    };
+    return toolError(`Error deleting vendor: ${response.error}`);
   }
 
   const vendor = response.result;

@@ -1,4 +1,5 @@
 import { searchQuickbooksInvoices } from "../handlers/search-quickbooks-invoices.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -97,7 +98,7 @@ const RUNTIME_CRITERIA_SCHEMA = z.union([
 ]);
 
 // Exposed schema – use broad type to prevent deep $ref issues
-const toolSchema = z.object({ criteria: z.any() });
+const toolSchema = z.object({ criteria: z.any() }).strict();
 
 const toolHandler = async ({ params }: any) => {
   const { criteria } = params;
@@ -115,11 +116,7 @@ const toolHandler = async ({ params }: any) => {
   const response = await searchQuickbooksInvoices(criteria);
 
   if (response.isError) {
-    return {
-      content: [
-        { type: "text" as const, text: `Error searching invoices: ${response.error}` },
-      ],
-    };
+    return toolError(`Error searching invoices: ${response.error}`);
   }
   const invoices = response.result;
   return {

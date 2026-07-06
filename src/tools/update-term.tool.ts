@@ -1,4 +1,5 @@
 import { updateQuickbooksTerm } from "../handlers/update-quickbooks-term.handler.js";
+import { toolError } from "../helpers/tool-result.js";
 import { ToolDefinition } from "../types/tool-definition.js";
 import { z } from "zod";
 
@@ -12,11 +13,11 @@ const toolSchema = z.object({
   due_days: z.number().optional().describe("Number of days until payment is due"),
   discount_days: z.number().optional().describe("Days to qualify for early payment discount"),
   discount_percent: z.number().optional().describe("Early payment discount percentage"),
-});
+}).strict();
 
 const toolHandler = async ({ params }: any) => {
   const response = await updateQuickbooksTerm(params);
-  if (response.isError) return { content: [{ type: "text" as const, text: `Error: ${response.error}` }] };
+  if (response.isError) return toolError(`Error: ${response.error}`);
   return { content: [{ type: "text" as const, text: `Term updated:` }, { type: "text" as const, text: JSON.stringify(response.result, null, 2) }] };
 };
 
