@@ -31,7 +31,7 @@ export async function searchQuickbooksPayments(data: SearchPaymentsInput): Promi
     }
 
     return new Promise((resolve) => {
-      (quickbooks as any).findPayments(criteria, (err: any, result: any) => {
+      (quickbooks as any).findPayments(buildQuickbooksSearchCriteria(criteria), (err: any, result: any) => {
         if (err) {
           resolve({ result: null, isError: true, error: formatError(err) });
         } else {

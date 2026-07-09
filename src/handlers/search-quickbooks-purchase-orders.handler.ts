@@ -1,6 +1,7 @@
 import { quickbooksClient } from "../clients/quickbooks-client.js";
 import { ToolResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
+import { buildQuickbooksSearchCriteria } from "../helpers/build-quickbooks-search-criteria.js";
 
 export interface SearchPurchaseOrdersInput {
   vendor_ref?: string;
@@ -21,7 +22,7 @@ export async function searchQuickbooksPurchaseOrders(data: SearchPurchaseOrdersI
     if (data.limit) criteria.limit = data.limit;
 
     return new Promise((resolve) => {
-      (quickbooks as any).findPurchaseOrders(criteria, (err: any, result: any) => {
+      (quickbooks as any).findPurchaseOrders(buildQuickbooksSearchCriteria(criteria), (err: any, result: any) => {
         if (err) {
           resolve({ result: null, isError: true, error: formatError(err) });
         } else {

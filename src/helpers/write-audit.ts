@@ -11,6 +11,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * then void it). This is the durable record that the in-memory idempotency guard
  * is not.
  *
+ * SCOPE CONTRACT: this log records writes made THROUGH THIS SERVER, nothing else.
+ * The books have other legitimate writers — the operator in the QBO web UI, the
+ * official Intuit connector, QBO bank feeds — whose entries are correctly absent
+ * here. A QBO object with no entry in this log means "created out-of-band", not
+ * "audit failure". QBO's own Audit Log is the source of truth for ALL changes;
+ * this file is the accountability record for the AI-driven path only.
+ *
  * The file is gitignored: it holds real financial data and `origin` is a public
  * repo. Override the path with QBO_WRITE_AUDIT_PATH.
  *

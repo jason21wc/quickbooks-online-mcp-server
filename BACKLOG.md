@@ -157,15 +157,16 @@ Full narrative in `docs/TESTING-HANDOFF.md`; server-rule requirements from the C
 
 ## 🟠 P1 — Correctness bugs (wrong data / broken features)
 
-- [~] **Date-range search broken in 8 handlers** — FIXED 2026-07-05 in the one chokepoint all 8 route
-  through: `build-quickbooks-search-criteria.ts` now translates `$gte/$lte/$gt/$lt/$ne` operator
-  objects into node-quickbooks `{field, value, operator}` array form (regression tests added).
-  **Remaining: live-verify** with one date-filtered `search_payments` after restart (was ValidationFault
-  4000, `Lexical error … Encountered: "["`).
-  `search-quickbooks-{payments,time-activities,refund-receipts,credit-memos,purchase-orders,transfers,deposits,sales-receipts}.handler.ts`.
-  Fix: switch to node-quickbooks array form `{field:'TxnDate', value:from, operator:'>='}`.
-  **Verify against the QBO sandbox before trusting** — the mock suite cannot validate query semantics,
-  and a silently-wrong search is worse than an erroring one. (This is why it was not blind-fixed.)
+- [~] **Date-range search broken in 8 handlers** — the 2026-07-05 helper fix (`c640de3`) was DEAD
+  CODE: `build-quickbooks-search-criteria.ts` translated `$gte/$lte/$gt/$lt/$ne` correctly, but none
+  of the 8 handlers called it — live re-test post-restart reproduced ValidationFault 4000 unchanged.
+  ACTUALLY FIXED in `bfadffd` (2026-07-05 eve): all 8 handlers
+  (`search-quickbooks-{payments,time-activities,refund-receipts,credit-memos,purchase-orders,transfers,deposits,sales-receipts}.handler.ts`)
+  now route through the helper; 16 handler-level regression tests assert the translated array form is
+  what reaches the `find*` call (662 tests green).
+  **Remaining: live-verify** with one date-filtered `search_payments` after the NEXT restart (running
+  server still loads pre-bfadffd dist). The mock suite cannot validate QBO query semantics — a
+  silently-wrong search is worse than an erroring one.
 - [ ] **`count:true` builds an invalid query** (`where count = true`).
   `build-quickbooks-search-criteria.ts:102`. And a test asserts the broken shape. Fix: return
   object-form criteria or a dedicated count path; verify against sandbox.
@@ -184,6 +185,13 @@ Full narrative in `docs/TESTING-HANDOFF.md`; server-rule requirements from the C
 
 ## 🟡 P2 — Reliability & quality
 
+- [ ] **Dry-run duplicate context for creates (anticipatory, 2026-07-08).** The books have
+  out-of-band writers (operator in the QBO web UI, bank feeds); idempotency keys only dedupe the
+  AI retrying *itself*, and SyncToken only protects updates — nothing code-level catches an
+  AI-vs-human duplicate **create**. Idea: `create_payment` dry_run surfaces the linked invoice's
+  current open balance + existing payments so the duplicate is visible at approval time. Process
+  mitigation shipped first (fresh-read gate, TESTING-HANDOFF §6 step 5 + audit-log scope contract
+  in `write-audit.ts`); build this only if real work shows near-misses.
 - [ ] **Add a CI workflow that runs build + test (coverage gate) + lint** on push/PR. There is none today;
   that's how coverage silently regressed and lint silently broke. The repo already has GitHub Actions
   wired, so the hook point exists.

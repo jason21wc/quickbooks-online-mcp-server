@@ -13,3 +13,8 @@ logs
 
 # Business-specific operational docs — real customer/transaction data, never publish
 docs/private
+
+# Governance session memory — transient, may accumulate business context
+SESSION-STATE.md
+PROJECT-MEMORY.md
+LEARNING-LOG.md

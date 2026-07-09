@@ -1,6 +1,7 @@
 import { quickbooksClient } from "../clients/quickbooks-client.js";
 import { ToolResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
+import { buildQuickbooksSearchCriteria } from "../helpers/build-quickbooks-search-criteria.js";
 
 export interface SearchRefundReceiptsInput {
   customer_ref?: string;
@@ -30,7 +31,7 @@ export async function searchQuickbooksRefundReceipts(data: SearchRefundReceiptsI
     }
 
     return new Promise((resolve) => {
-      (quickbooks as any).findRefundReceipts(criteria, (err: any, result: any) => {
+      (quickbooks as any).findRefundReceipts(buildQuickbooksSearchCriteria(criteria), (err: any, result: any) => {
         if (err) {
           resolve({ result: null, isError: true, error: formatError(err) });
         } else {
